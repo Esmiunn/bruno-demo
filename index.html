@@ -478,6 +478,8 @@ mn.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{mn.classList
         btn.disabled = false;
         est.textContent = error ? 'No se pudo enviar la solicitud. Probá de nuevo en un momento.' : '✓ Solicitud enviada: ya aparece en el panel del staff.';
       });
+    } else if (window.BRUNO_CONFIG && window.BRUNO_CONFIG.url) {
+      est.textContent = "No se pudo conectar con el sistema de reservas. Recargá la página e intentá de nuevo.";
     } else {
       // demo sin servidor: la solicitud aparece como pendiente en el panel de este navegador
       est.textContent = '';
