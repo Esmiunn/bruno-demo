@@ -47,6 +47,7 @@ grant insert (fecha, hora, personas, nombre, notas) on public.reservas to anon;
 grant select, insert, update, delete on public.reservas, public.espera to authenticated;
 
 -- Web pública: sólo pedidos nuevos y razonables
+drop policy if exists "web crea solicitudes" on public.reservas;
 create policy "web crea solicitudes" on public.reservas
   for insert to anon
   with check (
@@ -57,14 +58,30 @@ create policy "web crea solicitudes" on public.reservas
   );
 
 -- Staff: todo
+drop policy if exists "staff lee" on public.reservas;
 create policy "staff lee"    on public.reservas for select to authenticated using (public.es_staff());
+drop policy if exists "staff crea" on public.reservas;
 create policy "staff crea"   on public.reservas for insert to authenticated with check (public.es_staff());
+drop policy if exists "staff edita" on public.reservas;
 create policy "staff edita"  on public.reservas for update to authenticated using (public.es_staff()) with check (public.es_staff());
+drop policy if exists "staff borra" on public.reservas;
 create policy "staff borra"  on public.reservas for delete to authenticated using (public.es_staff());
+drop policy if exists "staff espera" on public.espera;
 create policy "staff espera" on public.espera   for all    to authenticated using (public.es_staff()) with check (public.es_staff());
 
 -- Cambios en vivo para el panel
-alter publication supabase_realtime add table public.reservas, public.espera;
+do $$ begin
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'reservas') then
+    alter publication supabase_realtime add table public.reservas;
+  end if;
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'espera') then
+    alter publication supabase_realtime add table public.espera;
+  end if;
+end $$;
 
--- Dar acceso al staff (reemplazar por los emails reales):
--- insert into public.staff (user_id) select id from auth.users where email in ('staff@ejemplo.com');
+-- Dar acceso al staff:
+-- 1) Desactivar registros públicos (Authentication → Sign In / Providers).
+-- 2) Crear o invitar a cada persona desde Authentication → Users.
+-- 3) Agregar su UUID (columna UID de esa pantalla), sólo si confirmó el email:
+-- insert into public.staff (user_id)
+--   select id from auth.users where id = '00000000-0000-0000-0000-000000000000' and email_confirmed_at is not null;
